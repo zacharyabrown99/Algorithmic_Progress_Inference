@@ -21,6 +21,15 @@ Two parts:
 Data corrections (same as the main analysis):
   - Llama 3.1 8B release date -> 2024-07-23
   - Qwen3 235B A22B (Reasoning) bogus 7/1/2024 monthly entries nulled
+
+DATA CAVEAT (do not lose this): the within-model signal is sparse. Most models
+have only ONE recorded monthly price observation, so they carry no within-model
+information and are absorbed by their fixed effect -- the ~-30%/yr within slope
+is identified entirely off the minority observed at >=2 time points (and is
+even sparser for proprietary models; see within_decline_by_provider.py, where
+78/99 proprietary models are single-observation). "Flat" for a single-obs model
+is assumed, not observed; whether that assumption holds depends on AA logging a
+new monthly entry only on a price change.
 """
 
 import re

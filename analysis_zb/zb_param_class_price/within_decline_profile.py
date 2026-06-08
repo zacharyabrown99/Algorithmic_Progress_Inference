@@ -14,6 +14,11 @@ Part 2: within-model curvature regression log10(price) ~ age + age^2 + model FE.
 Part 3: distance-to-frontier interaction (lagged distance -> subsequent decline).
 
 Uses monthly columns only (forward-filled), with the same data corrections.
+
+DATA CAVEAT (do not lose this): the curvature/decline is identified only off
+models observed at >=2 time points; most models (and nearly all proprietary
+ones) are single-observation and carry no within-model signal. See
+within_model_price_decline.py / within_decline_by_provider.py for the counts.
 """
 
 import matplotlib.pyplot as plt

@@ -8,6 +8,19 @@ front-loaded (competitive hosting commoditizes them), while PROPRIETARY models
 hold price longer (builder retains pricing power).
 
 License is the proxy for provider==builder (no explicit provider field exists).
+
+DATA CAVEAT (do not lose this): the within-model signal is sparse, and far
+sparser for proprietary models. Of 99 proprietary models with any monthly
+price, 78 have only a SINGLE recorded price observation, 19 have two, and just
+2 have >=3; only one (o3) ever shows a genuine within-model price change. So
+"proprietary prices are sticky" rests on (a) the assumption that AA logs a new
+monthly entry only when the price changes (evidence: models like Llama 3.1 405B
+get new entries on changes), and (b) the ~21 repeat-observed proprietary models
+being almost all flat -- NOT on dense panel data. We mostly do not observe
+proprietary models over time at all. The open-vs-proprietary contrast is
+therefore partly a data-density asymmetry, though that asymmetry is itself
+consistent with proprietary prices changing rarely. The printout below reports
+the single-observation counts so this stays visible.
 """
 
 import numpy as np
@@ -38,11 +51,13 @@ def main():
 
     raw, ff, dates = build_monthly_blended(df)
     rows = []
+    n_recorded = {}  # model -> # of ACTUAL recorded monthly price entries (not ffilled)
     for idx in df.index:
         rec = raw.loc[idx]
         present = rec[rec.notna() & (rec > 0)]
         if present.empty:
             continue
+        n_recorded[df.loc[idx, "Model"]] = int(present.shape[0])
         m0, last_rec = present.index.min(), present.index.max()
         win = ff.loc[idx]
         win = win[(win.index >= m0) & (win.index <= last_rec)]
@@ -65,7 +80,18 @@ def main():
     print("  total with monthly data:", panel.groupby("lic")["Model"].nunique().to_dict())
     print("  GENUINE movers (>=2 distinct prices):",
           {lic: int((lic_of.loc[list(genuine)] == lic).sum()) for lic in ["Open", "Proprietary"]})
-    print("  -> proprietary within-slope is identified off this tiny set; interpret with care.")
+
+    # CAVEAT printout: how many models are observed only ONCE? (single obs => no
+    # within-model signal; flatness is assumed, not observed.)
+    nrec = pd.Series(n_recorded)
+    print("\nObservation density (raw recorded monthly entries), by license:")
+    print(f"  {'license':<12}{'single-obs (=1)':>16}{'two-obs':>10}{'>=3 obs':>9}")
+    for lic in ["Open", "Proprietary"]:
+        members = lic_of[lic_of == lic].index
+        c = nrec.reindex(members).dropna()
+        print(f"  {lic:<12}{int((c == 1).sum()):>16}{int((c == 2).sum()):>10}{int((c >= 3).sum()):>9}")
+    print("  -> proprietary is mostly single-observation: we rarely see it over time,")
+    print("     so its within-slope is identified off ~2 models; interpret with care.")
 
     # Per-group within FE slope + curvature
     for lic in ["Open", "Proprietary"]:
